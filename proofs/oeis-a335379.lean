@@ -27,15 +27,12 @@ private lemma pow_odd_eight (a : ℕ) :
   rw [pow_succ, pow_mul, show (2*(a : ZMod 8)+1)^2=1 from
     (by decide : ∀ z : ZMod 8, (2*z+1)^2=1) a, one_pow, one_mul]
 
-private lemma pow_even_eight (a : ℕ) (ha : 0<a) :
-    ((2*a : ℕ) : ZMod 8)^(2*a) = if a=1 then 4 else 0 := by
-  rcases eq_or_ne a 1 with rfl | h
-  · decide
-  · rw [if_neg h]
-    push_cast
-    obtain ⟨m,hm⟩ : ∃ m : ℕ, 2*a=3+m := ⟨2*a-3, by omega⟩
-    rw [hm, pow_add, show (2*(a : ZMod 8))^3=0 from
-      (by decide : ∀ z : ZMod 8, (2*z)^3=0) a, zero_mul]
+private lemma pow_even_eight (a : ℕ) (ha : 2 ≤ a) :
+    ((2*a : ℕ) : ZMod 8)^(2*a) = 0 := by
+  push_cast
+  obtain ⟨m, hm⟩ : ∃ m : ℕ, 2*a = 3+m := ⟨2*a-3, by omega⟩
+  rw [hm, pow_add, show (2*(a : ZMod 8))^3 = 0 from
+    (by decide : ∀ z : ZMod 8, (2*z)^3 = 0) a, zero_mul]
 
 private lemma seven_factor {n : ℕ} (hn : 0<n) : (7 : ZMod 8)^(6*n-2) = 1 := by
   rw [show 6*n-2=2*(3*n-1) by omega, pow_mul, show (7 : ZMod 8)^2 = 1 by decide, one_pow]
@@ -46,12 +43,10 @@ private lemma cast_homogeneous (N t : ℤ) :
   push_cast
   rfl
 
-/-- The discriminant is 5 modulo 8 precisely in degree two, or in odd degree
-when one exponent equals two. The hypothesis excludes polynomials that are
-squares in characteristic two. -/
-theorem discValue_mod_eight {k l : ℕ} (hk : 0<k) (hl : 0<l) (ho : Odd k ∨ Odd l) :
-    (discValue k l : ZMod 8) =
-      if k+l=2 ∨ (Odd (k+l) ∧ (k=2 ∨ l=2)) then 5 else 1 := by
+/-- Away from the two candidate exponents, the discriminant is one modulo eight. -/
+theorem discValue_mod_eight {k l : ℕ} (hk : 0 < k) (hl : 0 < l) (hn : 3 ≤ k+l)
+    (ho : Odd k ∨ Odd l) (hk2 : k ≠ 2) (hl2 : l ≠ 2) :
+    (discValue k l : ZMod 8) = 1 := by
   unfold discValue
   push_cast
   rw [cast_homogeneous, seven_factor (by omega), mul_one]
@@ -59,49 +54,22 @@ theorem discValue_mod_eight {k l : ℕ} (hk : 0<k) (hl : 0<l) (ho : Odd k ∨ Od
   rcases Nat.even_or_odd k with ⟨a, ha⟩ | ⟨a, ha⟩ <;>
     rcases Nat.even_or_odd l with ⟨b, hb⟩ | ⟨b, hb⟩
   · rcases ho with ⟨i,hi⟩ | ⟨j,hj⟩ <;> omega
-  · have hka : k=2*a := by omega
-    have hlb : l=2*b+1 := by omega
-    have hn : k+l=2*(a+b)+1 := by omega
-    have hodd : Odd (k+l) := ⟨a+b,hn⟩
-    have hs : k+l≠2 := by omega
-    have hneg : (-(k : ZMod 8))^k=(k : ZMod 8)^k := (show Even k from ⟨a,ha⟩).neg_pow _
-    rw [if_congr (show (k+l=2 ∨ Odd (k+l) ∧ (k=2 ∨ l=2)) ↔ a=1 by simp [hs,hodd]; omega)
-      rfl rfl, hodd.neg_one_pow, hneg]
-    have hN : ((k : ZMod 8)+(l : ZMod 8))^(k+l) = 2*((a+b : ℕ) : ZMod 8)+1 := by
-      simpa only [← Nat.cast_add, hn] using pow_odd_eight (a+b)
-    rw [hN, hka, hlb, pow_even_eight a (by omega), pow_odd_eight]
-    split_ifs <;> exact (by decide : ∀ x y : ZMod 8, -1 * homogeneous (2*x+1) (_*(2*y+1)) = _) (a+b : ℕ) b
-  · have hka : k=2*a+1 := by omega
-    have hlb : l=2*b := by omega
-    have hn : k+l=2*(a+b)+1 := by omega
-    have hodd : Odd (k+l) := ⟨a+b,hn⟩
-    have hs : k+l≠2 := by omega
-    have hneg : (-(k : ZMod 8))^k = -(k : ZMod 8)^k := (show Odd k from ⟨a,ha⟩).neg_pow _
-    rw [if_congr (show (k+l=2 ∨ Odd (k+l) ∧ (k=2 ∨ l=2)) ↔ b=1 by simp [hs,hodd]; omega)
-      rfl rfl, hodd.neg_one_pow, hneg]
-    have hN : ((k : ZMod 8)+(l : ZMod 8))^(k+l) = 2*((a+b : ℕ) : ZMod 8)+1 := by
-      simpa only [← Nat.cast_add, hn] using pow_odd_eight (a+b)
-    rw [hN, hka, hlb, pow_even_eight b (by omega), pow_odd_eight]
-    split_ifs <;> exact (by decide : ∀ x y : ZMod 8, -1 * homogeneous (2*x+1) (-(2*y+1)*_) = _) (a+b : ℕ) a
-  · have hka : k=2*a+1 := by omega
-    have hlb : l=2*b+1 := by omega
-    have hn : k+l=2*(a+b+1) := by omega
-    have he : Even (k+l) := ⟨a+b+1, by omega⟩
-    have hneg : (-(k : ZMod 8))^k = -(k : ZMod 8)^k := (show Odd k from ⟨a,ha⟩).neg_pow _
-    rw [if_congr (show (k+l=2 ∨ Odd (k+l) ∧ (k=2 ∨ l=2)) ↔ a+b+1=1 by simp [Nat.not_odd_iff_even.mpr he]; omega)
-      rfl rfl, he.neg_one_pow, one_mul, hneg]
-    have hN : ((k : ZMod 8)+(l : ZMod 8))^(k+l) = if a+b+1=1 then 4 else 0 := by
-      simpa only [← Nat.cast_add, hn] using pow_even_eight (a+b+1) (by omega)
-    rw [hN, hka, hlb, pow_odd_eight, pow_odd_eight]
-    split_ifs with h
-    · have h1 : a=0 := by omega
-      have h2 : b=0 := by omega
-      subst a; subst b; decide
-    · exact (by decide : ∀ x y : ZMod 8, homogeneous 0 (-(2*x+1)*(2*y+1)) = 1) a b
-
-end A335379
-
-namespace A335379
+  · have hn' : k+l = 2*(a+b)+1 := by omega
+    rw [(show Odd (k+l) from ⟨_, hn'⟩).neg_one_pow,
+      (show Even k from ⟨_, ha⟩).neg_pow, show k = 2*a by omega,
+      pow_even_eight a (by omega), zero_mul]
+    rw [← Nat.cast_add, show 2*a+l = 2*(a+b)+1 by omega, pow_odd_eight]
+    exact (by decide : ∀ x : ZMod 8, -1 * homogeneous (2*x+1) 0 = 1) (a+b : ℕ)
+  · have hn' : k+l = 2*(a+b)+1 := by omega
+    rw [(show Odd (k+l) from ⟨_, hn'⟩).neg_one_pow,
+      show l = 2*b by omega, pow_even_eight b (by omega), mul_zero]
+    rw [← Nat.cast_add, show k+2*b = 2*(a+b)+1 by omega, pow_odd_eight]
+    exact (by decide : ∀ x : ZMod 8, -1 * homogeneous (2*x+1) 0 = 1) (a+b : ℕ)
+  · have hn' : k+l = 2*(a+b+1) := by omega
+    rw [(show Even (k+l) from ⟨a+b+1, by omega⟩).neg_one_pow, one_mul,
+      ← Nat.cast_add, hn', pow_even_eight _ (by omega),
+      (show Odd k from ⟨_, ha⟩).neg_pow, ha, hb, pow_odd_eight, pow_odd_eight]
+    exact (by decide : ∀ x y : ZMod 8, homogeneous 0 (-(2*x+1)*(2*y+1)) = 1) a b
 
 open Polynomial
 variable {R : Type*} [CommRing R]
@@ -276,9 +244,10 @@ private theorem res_derivative_A {i j n : ℕ} (hs : i+1+(j+1)=n) :
   exact congrArg (fun w : ℤ => 7^(n-2) * w) (by simpa using resultant_linear_int hs (by omega))
 
 /-- The exact integer discriminant of the lifted cyclotomic composite. -/
-theorem discriminant_phi_mersenne {k l n : ℕ} (hk : 0 < k) (hl : 0 < l) (hs : k+l=n) :
-    (phi (mersenne k l : ℤ[X])).discr = (-1:ℤ)^n * 7^(6*n-2) *
-      homogeneous ((n:ℤ)^n) ((-(k:ℤ))^k * (l:ℤ)^l) := by
+theorem disc_eq_discValue {k l : ℕ} (hk : 0 < k) (hl : 0 < l) :
+    (phi (mersenne k l : ℤ[X])).discr = discValue k l := by
+  unfold discValue
+  generalize hs : k+l = n
   obtain ⟨i,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hk.ne'
   obtain ⟨j,rfl⟩ := Nat.exists_eq_succ_of_ne_zero hl.ne'
   let f := phi (mersenne (i+1) (j+1) : ℤ[X])
@@ -320,10 +289,6 @@ namespace A335379
 
 open Polynomial OMA.S_oeis_a335379
 
-theorem disc_eq_discValue {k l : ℕ} (hk : 0 < k) (hl : 0 < l) :
-    (phi (mersenne k l : ℤ[X])).discr = discValue k l :=
-  discriminant_phi_mersenne hk hl rfl
-
 theorem map_lift {k l n : ℕ} (hs : k+l=n) :
     (phi (mersenne k l : ℤ[X])).map (Int.castRingHom (ZMod 2)) = phi7 (M n k) := by
   have hnk : n-k=l := by omega
@@ -350,9 +315,7 @@ private theorem ordered_pairs {R : Type*} [CommRing R] {d : ℕ} (r : Fin d → 
     rw [← sum_range_id]; exact Fin.sum_univ_eq_sum_range id d
   have hsplit (i : Fin d) : univ.erase i = Iio i ∪ Ioi i := by
     ext j; simp only [mem_erase, mem_univ, and_true, mem_union, mem_Iio, mem_Ioi]; exact ne_iff_lt_or_gt
-  have hdisj (i : Fin d) : Disjoint (Iio i) (Ioi i) := by
-    rw [disjoint_left]; intro j h1 h2; exact (not_lt_of_gt (mem_Iio.mp h1)) (mem_Ioi.mp h2)
-  simp_rw [hsplit, prod_union (hdisj _)]
+  simp_rw [hsplit, prod_union (disjoint_Ioi_Iio _).symm]
   rw [prod_mul_distrib, hpos, hneg]
   have hflip (i : Fin d) : (∏ j ∈ Iio i, (r j-r i)) = (-1)^(i:ℕ) * ∏ j ∈ Iio i, (r i-r j) := by
     calc
@@ -538,13 +501,6 @@ theorem aeval_eq_descended {K : Type*} [CommRing K] {d : ℕ} {f : ℤ[X]}
   simp_rw [aeval_esymm_roots r hr]
   exact (map_aeval (signedCoeff f) (Int.castRingHom K) q).symm
 
-end Swan
-
-namespace Swan
-
-open MvPolynomial
-open scoped Polynomial
-
 private noncomputable def universalHalf (d : ℕ) (e : ℤˣ) : MvPolynomial (Fin d) ℤ :=
   halfSum e X
 
@@ -635,34 +591,6 @@ end Swan
 
 namespace Swan
 
-theorem mod_two_of_discriminant_five (s z : ℤ)
-    (h : (s : ZMod 8)^2 - 4*(z : ZMod 8) = 5) :
-    (s : ZMod 2) = 1 ∧ (z : ZMod 2) = 1 := by
-  let f := ZMod.castHom (by decide : 2 ∣ 8) (ZMod 2)
-  have finite : ∀ a b : ZMod 8, a^2 - 4*b = 5 → f a = 1 ∧ f b = 1 := by decide
-  simpa only [map_intCast] using finite s z h
-
-theorem neg_sign_of_frobenius_of_halves {L : Type*} [Field L] [CharP L 2] {d : ℕ}
-    (r : Fin d → L) (τ : Equiv.Perm (Fin d)) (hF : ∀ i, r (τ i) = r i ^ 2)
-    (hs : halfSum 1 r + halfSum (-1) r = 1) (hz : halfSum 1 r * halfSum (-1) r = 1) :
-    Equiv.Perm.sign τ = -1 := by
-  apply (Int.units_eq_one_or (Equiv.Perm.sign τ)).resolve_left
-  intro he
-  have hf : frobenius L 2 ∘ r = r ∘ τ := funext fun i => (hF i).symm
-  have h := map_halfSum (frobenius L 2) 1 r
-  rw [hf, halfSum_comp, he, one_mul] at h
-  change halfSum 1 r ^ 2 = halfSum 1 r at h
-  have hmul : halfSum 1 r * (halfSum 1 r - 1) = 0 := by linear_combination h
-  rcases mul_eq_zero.mp hmul with hA | hA
-  · simp [hA] at hz
-  · have hone := sub_eq_zero.mp hA
-    have hz' : halfSum (-1) r = 0 := by simpa [hone] using hs
-    simp [hz'] at hz
-
-end Swan
-
-namespace Swan
-
 open Equiv.Perm
 variable {α : Type*} [Fintype α] [DecidableEq α]
 
@@ -696,18 +624,20 @@ private theorem orbitLabel_surjective (σ : Equiv.Perm α) : Function.Surjective
     simp only [orbitLabel, dif_neg hxσ, Sum.inr.injEq, Subtype.mk.injEq]
     exact (cycle_is_cycleOf hx hc).symm
 
-theorem sign_eq_pow_card_add_orbits (σ : Equiv.Perm α) :
-    Equiv.Perm.sign σ = (-1 : ℤˣ) ^ (Fintype.card α + Nat.card (Quotient (SameCycle.setoid σ))) := by
+/-- A surjective label with one value per cycle counts the cycles, including fixed points. -/
+theorem sign_of_cycle_labels {β : Type*} [Fintype β] (σ : Equiv.Perm α) {label : α → β}
+    (surj : Function.Surjective label) (cycles : ∀ x y, σ.SameCycle x y ↔ label x = label y) :
+    Equiv.Perm.sign σ = (-1 : ℤˣ) ^ (Fintype.card α + Fintype.card β) := by
   classical
-  let e : Quotient (SameCycle.setoid σ) ≃ Function.fixedPoints σ ⊕ σ.cycleFactorsFinset :=
-    (Quotient.congr (Equiv.refl _) (rb := Setoid.ker (orbitLabel σ))
-      (sameCycle_iff_label σ)).trans (Setoid.quotientKerEquivOfSurjective _ (orbitLabel_surjective σ))
-  have hcard := Nat.card_congr e
-  rw [Nat.card_eq_fintype_card (α := _ ⊕ _), Fintype.card_sum, Fintype.card_coe] at hcard
+  have hker : Setoid.ker (orbitLabel σ) = Setoid.ker label :=
+    Setoid.ext fun x y => (sameCycle_iff_label σ x y).symm.trans (cycles x y)
+  have hcard := Nat.card_congr (Setoid.quotientKerEquivOfSurjective _ (orbitLabel_surjective σ))
+  rw [hker, Nat.card_congr (Setoid.quotientKerEquivOfSurjective _ surj)] at hcard
+  simp only [Nat.card_eq_fintype_card, Fintype.card_sum, Fintype.card_coe] at hcard
   have hl : σ.cycleType.card = σ.cycleFactorsFinset.card := by simp [cycleType_def]
   have hs := σ.sum_cycleType_le
   have hc := σ.card_fixedPoints
-  have he : Fintype.card α + Nat.card (Quotient (SameCycle.setoid σ)) =
+  have he : Fintype.card α + Fintype.card β =
       σ.cycleType.sum + σ.cycleType.card + 2 * Fintype.card (Function.fixedPoints σ) := by omega
   rw [sign_of_cycleType, he, pow_add _ (_ + _) (2 * _), pow_mul]
   simp
@@ -775,17 +705,6 @@ theorem rootFactor_surjective {f : k[X]} (hf : f ≠ 0) (hs : (f.map (algebraMap
   have hx' := aeval_eq_zero_of_dvd_aeval_eq_zero hd hx
   exact ⟨⟨x, (mem_rootSet_of_ne hf).mpr hx'⟩, Subtype.ext (minpoly.eq_of_irreducible_of_monic hir hx hmonic).symm⟩
 
-noncomputable def frobeniusOrbitsEquivFactors {f : k[X]} (hf : f ≠ 0)
-    (hs : (f.map (algebraMap k L)).Splits) :
-    Quotient (Equiv.Perm.SameCycle.setoid (rootFrobenius L f)) ≃ (normalizedFactors f).toFinset := by
-  classical
-  refine (Quotient.congr (Equiv.refl _) (rb := Setoid.ker (rootFactor (f := f) (L := L))) ?_).trans
-    (Setoid.quotientKerEquivOfSurjective _ (rootFactor_surjective hf hs))
-  intro x y
-  change (rootFrobenius L f).SameCycle x y ↔ rootFactor x = rootFactor y
-  rw [sameCycle_iff_minpoly, Subtype.ext_iff]
-  rfl
-
 /-- The sign of Frobenius is controlled by the number of *distinct*
 normalized factors, exactly the factor convention in OEIS A335379. -/
 theorem sign_rootFrobenius [DecidableEq L] {f : k[X]} (hf : f ≠ 0) (hsep : f.Separable)
@@ -793,20 +712,23 @@ theorem sign_rootFrobenius [DecidableEq L] {f : k[X]} (hf : f ≠ 0) (hsep : f.S
     Equiv.Perm.sign (rootFrobenius L f) =
       (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors f).toFinset.card) := by
   classical
-  rw [sign_eq_pow_card_add_orbits, card_rootSet_eq_natDegree hsep hs,
-      Nat.card_congr (frobeniusOrbitsEquivFactors hf hs), Nat.card_eq_fintype_card, Fintype.card_coe]
+  rw [sign_of_cycle_labels (rootFrobenius L f) (rootFactor_surjective hf hs),
+    card_rootSet_eq_natDegree hsep hs, Fintype.card_coe]
+  intro x y
+  rw [sameCycle_iff_minpoly, Subtype.ext_iff]
+  rfl
 
 theorem enumerated_rootFrobenius {f : k[X]} (hm : f.Monic) (hsep : f.Separable)
     (hs : (f.map (algebraMap k L)).Splits) :
     ∃ (r : Fin f.natDegree → L) (σ : Equiv.Perm (Fin f.natDegree)),
-      Function.Injective r ∧ (∀ i, r (σ i) = (r i) ^ Fintype.card k) ∧
+      (∀ i, r (σ i) = (r i) ^ Fintype.card k) ∧
       Equiv.Perm.sign σ = (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors f).toFinset.card) ∧
       (∏ i, (X - C (r i))) = f.map (algebraMap k L) := by
   classical
   let e : f.rootSet L ≃ Fin f.natDegree := Fintype.equivFinOfCardEq (card_rootSet_eq_natDegree hsep hs)
   let r := fun i : Fin f.natDegree => (e.symm i : L)
   let δ := rootFrobenius L f
-  refine ⟨r, e.permCongr δ, Subtype.val_injective.comp e.symm.injective, ?_, ?_, ?_⟩
+  refine ⟨r, e.permCongr δ, ?_, ?_, ?_⟩
   · intro i
     dsimp only [r]
     rw [Equiv.permCongr_apply, e.symm_apply_apply]
@@ -827,19 +749,18 @@ namespace Swan
 
 open Polynomial UniqueFactorizationMonoid
 
--- Both possible odd discriminant classes are treated by the same root enumeration.
-private theorem sign_of_scalar {f : ℤ[X]} (hm : f.Monic)
+theorem factor_sign_of_discr_one {f : ℤ[X]} (hm : f.Monic)
     (hsep : (f.map (Int.castRingHom (ZMod 2))).Separable)
-    {ε : ℤˣ} {u : ZMod 2}
-    (hs : (halfAddInteger f.natDegree f : ZMod 2) = 1)
-    (hz : (halfMulInteger f.natDegree f : ZMod 2) = u)
-    (hc : (u = 0 ∧ ε = 1) ∨ (u = 1 ∧ ε = -1)) :
-    (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors (f.map (Int.castRingHom (ZMod 2)))).toFinset.card) = ε := by
+    (hd : 0 < f.natDegree) (h8 : (f.discr : ZMod 8) = 1) :
+    (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors (f.map (Int.castRingHom (ZMod 2)))).toFinset.card) = 1 := by
   classical
   let g := f.map (Int.castRingHom (ZMod 2))
   let L := g.SplittingField
   have hdeg : g.natDegree = f.natDegree := hm.natDegree_map _
-  obtain ⟨r, σ, _, hF, hsign, hprod⟩ := enumerated_rootFrobenius
+  rw [discr_eq_halfIntegers hm hd] at h8
+  push_cast at h8
+  obtain ⟨hs, hz⟩ := mod_two_of_discriminant_one _ _ h8
+  obtain ⟨r, σ, hF, hsign, hprod⟩ := enumerated_rootFrobenius
     (L := L) (hm.map (Int.castRingHom (ZMod 2))) hsep (SplittingField.splits g)
   have hprod' : (∏ i, (X - C (r i))) = f.map (Int.castRingHom L) := by
     rw [hprod, Polynomial.map_map]
@@ -850,75 +771,41 @@ private theorem sign_of_scalar {f : ℤ[X]} (hm : f.Monic)
   rw [← hdeg] at hs hz
   have hA' : halfSum 1 r + halfSum (-1) r = 1 := hA.trans (by
     simpa using congrArg (algebraMap (ZMod 2) L) hs)
-  have hF' : ∀ i, r (σ i) = r i ^ 2 := by simpa using hF
-  change (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors g).toFinset.card) = ε
-  rw [←hdeg,←hsign]
-  rcases hc with ⟨rfl,rfl⟩ | ⟨rfl,rfl⟩
-  · exact sign_of_frobenius_of_halves r σ hF' hA' (hB.trans (by
-      simpa using congrArg (algebraMap (ZMod 2) L) hz))
-  · exact neg_sign_of_frobenius_of_halves r σ hF' hA' (hB.trans (by
-      simpa using congrArg (algebraMap (ZMod 2) L) hz))
-
-theorem factor_sign_of_discr_one {f : ℤ[X]} (hm : f.Monic)
-    (hsep : (f.map (Int.castRingHom (ZMod 2))).Separable)
-    (hd : 0 < f.natDegree)
-    (h8 : (f.discr : ZMod 8) = 1) :
-    (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors (f.map (Int.castRingHom (ZMod 2)))).toFinset.card) = 1 := by
-  rw [discr_eq_halfIntegers hm hd] at h8
-  push_cast at h8
-  obtain ⟨hs, hz⟩ := mod_two_of_discriminant_one _ _ h8
-  exact sign_of_scalar hm hsep hs hz (Or.inl ⟨rfl,rfl⟩)
-
-theorem factor_sign_of_discr_five {f : ℤ[X]} (hm : f.Monic)
-    (hsep : (f.map (Int.castRingHom (ZMod 2))).Separable)
-    (hd : 0 < f.natDegree)
-    (h8 : (f.discr : ZMod 8) = 5) :
-    (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors (f.map (Int.castRingHom (ZMod 2)))).toFinset.card) = -1 := by
-  rw [discr_eq_halfIntegers hm hd] at h8
-  push_cast at h8
-  obtain ⟨hs, hz⟩ := mod_two_of_discriminant_five _ _ h8
-  exact sign_of_scalar hm hsep hs hz (Or.inr ⟨rfl,rfl⟩)
-
-/-- The even-degree implication used for A335379. -/
-theorem not_odd_factors_of_discr_one {f : ℤ[X]} (hm : f.Monic)
-    (hsep : (f.map (Int.castRingHom (ZMod 2))).Separable) (hd : 0 < f.natDegree)
-    (he : Even f.natDegree) (h8 : (f.discr : ZMod 8) = 1) :
-    ¬ Odd (normalizedFactors (f.map (Int.castRingHom (ZMod 2)))).toFinset.card := by
-  intro ho
-  have h := factor_sign_of_discr_one hm hsep hd h8
-  rw [(he.add_odd ho).neg_one_pow] at h
-  exact (by decide : (-1 : ℤˣ) ≠ 1) h
+  change (-1 : ℤˣ) ^ (f.natDegree + (normalizedFactors g).toFinset.card) = 1
+  rw [←hdeg, ←hsign]
+  apply sign_of_frobenius_of_halves r σ (by simpa using hF) hA'
+  exact hB.trans (by simpa using congrArg (algebraMap (ZMod 2) L) hz)
 
 end Swan
 
 namespace Swan
 open Polynomial
 
-/-- For a monic integer polynomial, an odd discriminant gives a separable
-reduction modulo two. Reducing a Bézout identity avoids a degree assumption
-on the derivative after reduction. -/
-theorem separable_mod_two_of_odd {f : ℤ[X]} (hm : f.Monic) (hd : 0 < f.natDegree)
-    (h2 : (f.discr : ZMod 2) = 1) : (f.map (Int.castRingHom (ZMod 2))).Separable := by
-  let φ := Int.castRingHom (ZMod 2)
-  have hr := resultant_deriv (f := f) (natDegree_pos_iff_degree_pos.mp hd)
-  obtain ⟨a, b, _, _, hbez⟩ := exists_mul_add_mul_eq_C_resultant f f.derivative
-    le_rfl (le_of_eq (natDegree_derivative f)) (Or.inl hd.ne')
-  have hres : φ (f.resultant f.derivative f.natDegree (f.natDegree-1)) = 1 := by
-    rw [hr, hm.leadingCoeff]
-    change (((-1 : ℤ)^_ * 1 * f.discr : ℤ) : ZMod 2) = 1
-    push_cast
-    rw [show (-1 : ZMod 2) = 1 by decide, one_pow, h2]
-    simp
-  refine (separable_def' _).mpr ⟨a.map φ, b.map φ, ?_⟩
-  have hh := congrArg (fun q : ℤ[X] => q.map φ) hbez
-  simp only [Polynomial.map_add, Polynomial.map_mul, Polynomial.map_C, ← derivative_map,
-    hres, map_one] at hh
-  simpa only [mul_comm] using hh
-
+/-- The discriminant stays nonzero modulo two, so the reduction is separable. -/
 theorem separable_mod_two {f : ℤ[X]} (hm : f.Monic) (hd : 0 < f.natDegree)
     (h : (f.discr : ZMod 8) = 1) : (f.map (Int.castRingHom (ZMod 2))).Separable := by
-  apply separable_mod_two_of_odd hm hd
-  simpa only [map_intCast, map_one] using congrArg (ZMod.castHom (by decide : 2 ∣ 8) (ZMod 2)) h
+  let g := f.map (Int.castRingHom (ZMod 2))
+  have hg : g.Monic := hm.map _
+  have hdeg : g.natDegree = f.natDegree := hm.natDegree_map _
+  have h2 : g.discr = 1 := by
+    rw [show g.discr = (Int.castRingHom (ZMod 2)) f.discr from (map_discr_monic _ f hm hd).symm]
+    change (f.discr : ZMod 2) = 1
+    simpa only [map_intCast, map_one] using congrArg (ZMod.castHom (by decide : 2 ∣ 8) (ZMod 2)) h
+  apply (isUnit_resultant_iff_isCoprime hg).mp
+  have hr := resultant_deriv (f := g) (natDegree_pos_iff_degree_pos.mp (hdeg.symm ▸ hd))
+  rw [A335379.monic_pad hg _ (natDegree_derivative_le g), hg.leadingCoeff, h2, mul_one, mul_one] at hr
+  rw [hr]
+  exact isUnit_neg_one.pow _
+
+/-- The even-degree implication used for A335379. -/
+theorem not_odd_factors_of_discr_one {f : ℤ[X]} (hm : f.Monic)
+    (hd : 0 < f.natDegree)
+    (he : Even f.natDegree) (h8 : (f.discr : ZMod 8) = 1) :
+    ¬ Odd (normalizedFactors (f.map (Int.castRingHom (ZMod 2)))).toFinset.card := by
+  intro ho
+  have h := factor_sign_of_discr_one hm (separable_mod_two hm hd h8) hd h8
+  rw [(he.add_odd ho).neg_one_pow] at h
+  exact (by decide : (-1 : ℤˣ) ≠ 1) h
 
 end Swan
 
@@ -937,10 +824,32 @@ theorem not_irreducible_M_of_even {n k : ℕ}
   rw [he]
   exact not_irreducible_pow (by decide)
 
-theorem count_le_two_of_exponents
-    (h : ∀ n k : ℕ, 3 ≤ n → 1 ≤ k → k < n → (Odd k ∨ Odd (n - k)) →
-      Odd (omega (phi7 (M n k))) → k = 2 ∨ n - k = 2) :
-    ∀ n : ℕ, 2 ≤ n → a n ≤ 2 := by
+private theorem contributing_exponents {n k : ℕ} (hn : 3 ≤ n) (hk : 1 ≤ k) (hkn : k < n)
+    (ho : Odd k ∨ Odd (n-k)) (hodd : Odd (omega (phi7 (M n k)))) :
+    k = 2 ∨ n-k = 2 := by
+  let l := n - k
+  have hl : 0 < l := by dsimp [l]; omega
+  have hs : k + l = n := by dsimp [l]; omega
+  have hkl : 0 < k + l := by omega
+  let f : ℤ[X] := A335379.phi (A335379.mersenne k l)
+  have hf : f.IsMonicOfDegree (6 * (k + l)) :=
+    A335379.phi_degree (A335379.mersenne_degree hkl) hkl.ne'
+  by_contra! hex
+  have hd : (f.discr : ZMod 8) = 1 := by
+    change ((A335379.phi (A335379.mersenne k l : ℤ[X])).discr : ZMod 8) = 1
+    rw [A335379.disc_eq_discValue hk hl]
+    exact A335379.discValue_mod_eight hk hl (by omega) ho hex.1 hex.2
+  have hpos : 0 < f.natDegree := by rw [hf.natDegree_eq]; omega
+  have hev : Even f.natDegree := by rw [hf.natDegree_eq]; exact ⟨3 * (k + l), by omega⟩
+  have h := Swan.not_odd_factors_of_discr_one hf.monic hpos hev hd
+  change ¬ Odd (omega (f.map (Int.castRingHom (ZMod 2)))) at h
+  exact h (by simpa only [f, A335379.map_lift hs] using hodd)
+
+end OMA.S_oeis_a335379
+
+open OMA.S_oeis_a335379
+
+theorem OMA.solution : type_of% @OMA.S_oeis_a335379.main := by
   classical
   intro n hn
   change ((Finset.Icc 1 (n - 1)).filter _).card ≤ 2
@@ -956,34 +865,7 @@ theorem count_le_two_of_exponents
       by_contra! he
       exact not_irreducible_M_of_even (Nat.not_odd_iff_even.mp he.1)
         (Nat.not_odd_iff_even.mp he.2) hirr
-    obtain hh | hh := h n k (by omega) hk1 (by omega) hpar hodd
+    obtain hh | hh := contributing_exponents (by omega) hk1 (by omega) hpar hodd
     · simp [hh]
     · simp [show k = n - 2 by omega]
   exact (Finset.card_le_card hs).trans (Finset.card_le_two ..)
-
-end OMA.S_oeis_a335379
-
-open Polynomial OMA.S_oeis_a335379
-
-theorem OMA.solution : type_of% @OMA.S_oeis_a335379.main := by
-  apply count_le_two_of_exponents
-  intro n k hn hk hkn ho hodd
-  let l := n - k
-  have hl : 0 < l := by dsimp [l]; omega
-  have hs : k + l = n := by dsimp [l]; omega
-  have hkl : 0 < k + l := by omega
-  let f : ℤ[X] := A335379.phi (A335379.mersenne k l)
-  have hf : f.IsMonicOfDegree (6 * (k + l)) :=
-    A335379.phi_degree (A335379.mersenne_degree hkl) hkl.ne'
-  by_contra! hex
-  have hd : (f.discr : ZMod 8) = 1 := by
-    change ((A335379.phi (A335379.mersenne k l : ℤ[X])).discr : ZMod 8) = 1
-    rw [A335379.disc_eq_discValue hk hl, A335379.discValue_mod_eight hk hl ho, if_neg]
-    dsimp [l] at *
-    omega
-  have hpos : 0 < f.natDegree := by rw [hf.natDegree_eq]; omega
-  have hev : Even f.natDegree := by rw [hf.natDegree_eq]; exact ⟨3 * (k + l), by omega⟩
-  have h := Swan.not_odd_factors_of_discr_one hf.monic
-    (Swan.separable_mod_two hf.monic hpos hd) hpos hev hd
-  change ¬ Odd (omega (f.map (Int.castRingHom (ZMod 2)))) at h
-  exact h (by simpa only [f, A335379.map_lift hs] using hodd)
