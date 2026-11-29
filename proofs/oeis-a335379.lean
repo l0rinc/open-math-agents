@@ -365,16 +365,6 @@ theorem map_discr_monic {R S : Type*} [CommRing R] [CommRing S] [Nontrivial S]
   change s*ι f.discr = s*(f.map ι).discr at H'
   exact (isUnit_neg_one.pow _).mul_right_inj.mp H'
 
-theorem int_discr_vandermonde {K : Type*} [Field K] (f : ℤ[X]) (hm : f.Monic)
-    {d : ℕ} (hd : 0 < d) (r : Fin d → K)
-    (hr : ∏ i, (X-C (r i)) = f.map (Int.castRingHom K)) :
-    (f.discr : K) = (vandermonde r).det^2 := by
-  have deg : (f.map (Int.castRingHom K)).natDegree = d := by
-    rw [←hr]; change (nodal univ r).natDegree = d; simp
-  have hf : f.natDegree = d := by rwa [hm.natDegree_map] at deg
-  rw [show (f.discr : K) = (Int.castRingHom K) f.discr by rfl,
-    map_discr_monic _ _ hm (hf ▸ hd), ←hr, discr_split hd]
-
 end Swan
 
 namespace Swan
@@ -578,7 +568,9 @@ theorem discr_eq_halfIntegers {f : ℤ[X]} (hm : f.Monic) (hd : 0 < f.natDegree)
       _ = (g.roots.map (fun x => X - C x)).prod := Multiset.prod_map_toList _ _
       _ = g := (hsplit.eq_prod_roots_of_monic (hm.map _)).symm
   obtain ⟨hs,hz⟩ := halves_descend r hr
-  have h := int_discr_vandermonde f hm (hlen ▸ hd) r hr
+  have h : (f.discr : ℂ) = (Matrix.vandermonde r).det^2 := by
+    rw [show (f.discr : ℂ) = (Int.castRingHom ℂ) f.discr from rfl,
+      map_discr_monic _ f hm hd, ← hr, discr_split (hlen ▸ hd)]
   rw [det_vandermonde_eq_sub] at h
   have he : (f.discr : ℂ) =
       (halfAddInteger l.length f : ℂ)^2 - 4*(halfMulInteger l.length f : ℂ) := by
