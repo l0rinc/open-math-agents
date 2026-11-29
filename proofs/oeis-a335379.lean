@@ -385,36 +385,23 @@ theorem halfSum_comp {R : Type*} [CommSemiring R] {d : ℕ}
     (e : ℤˣ) (r : Fin d → R) (τ : Perm (Fin d)) :
     halfSum e (r ∘ τ) = halfSum (Perm.sign τ * e) r := by
   classical
-  unfold halfSum
-  apply Finset.sum_bij' (fun σ _ => τ * σ) (fun σ _ => τ⁻¹ * σ)
-  · intro σ hσ
-    simpa [Finset.mem_filter, Perm.sign_mul] using
-      congrArg (fun a : ℤˣ => Perm.sign τ * a) (Finset.mem_filter.mp hσ).2
-  · intro σ hσ
-    simp only [Finset.mem_filter, mem_univ, true_and, map_mul, map_inv] at *
-    rw [hσ, inv_mul_cancel_left]
-  · intro σ _; simp
-  · intro σ _; simp
-  · intro σ _; rfl
+  simp only [halfSum, Finset.sum_filter]
+  let summand (σ : Perm (Fin d)) :=
+    if Perm.sign σ = Perm.sign τ * e then ∏ i, r (σ i) ^ (i : ℕ) else 0
+  change _ = ∑ σ, summand σ
+  rw [← Equiv.sum_comp (Equiv.mulLeft τ) summand]
+  apply Finset.sum_congr rfl
+  intro σ _
+  simp [summand, Function.comp_apply, Perm.mul_apply]
 
 theorem det_vandermonde_eq_sub {R : Type*} [CommRing R] {d : ℕ} (r : Fin d → R) :
     (Matrix.vandermonde r).det = halfSum 1 r - halfSum (-1) r := by
   classical
-  rw [Matrix.det_apply']
-  simp only [Matrix.vandermonde_apply]
-  rw [← Finset.sum_filter_add_sum_filter_not Finset.univ (fun σ : Perm (Fin d) => Perm.sign σ = 1)]
-  unfold halfSum
-  rw [sub_eq_add_neg, ← Finset.sum_neg_distrib]
-  apply congrArg₂ (· + ·)
-  · apply Finset.sum_congr rfl
-    intro σ h
-    simp [(Finset.mem_filter.mp h).2]
-  · have other (σ : Perm (Fin d)) : (¬Perm.sign σ = 1) ↔ Perm.sign σ = -1 := by
-      rcases Int.units_eq_one_or (Perm.sign σ) with h | h <;> simp [h]
-    simp_rw [other]
-    apply Finset.sum_congr rfl
-    intro σ h
-    simp [(Finset.mem_filter.mp h).2]
+  simp only [Matrix.det_apply', Matrix.vandermonde_apply, halfSum, Finset.sum_filter,
+    ← Finset.sum_sub_distrib]
+  apply Finset.sum_congr rfl
+  intro σ _
+  rcases Int.units_eq_one_or (Perm.sign σ) with h | h <;> simp [h]
 
 /-- A discriminant congruent to one modulo eight forces the unsigned sum to
 be odd and the product of the two halves to be even. -/
